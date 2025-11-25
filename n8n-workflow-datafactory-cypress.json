@@ -1,0 +1,103 @@
+{
+  "name": "Gerar massa de dados e rodar Cypress",
+  "nodes": [
+    {
+      "id": "1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        250,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "2",
+      "name": "Gerar dados (Lovable)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        550,
+        300
+      ],
+      "parameters": {
+        "url": "https://SEU-DOMINIO-DATAFACTORY/api/generate",
+        "method": "POST",
+        "authentication": "none",
+        "jsonParameters": true,
+        "options": {},
+        "bodyParametersJson": "={\n  \"scenarioKey\": \"login_basic\",\n  \"count\": 20\n}"
+      }
+    },
+    {
+      "id": "3",
+      "name": "Rodar Cypress (Runner)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        850,
+        300
+      ],
+      "parameters": {
+        "url": "https://SEU-DOMINIO-CYPRESS-RUNNER/run-cypress",
+        "method": "POST",
+        "authentication": "none",
+        "jsonParameters": true,
+        "options": {},
+        "bodyParametersJson": "={\n  \"suite\": \"login_mass\",\n  \"dataSet\": {{$node[\"Gerar dados (Lovable)\"].json[\"data\"]}}\n}"
+      }
+    },
+    {
+      "id": "4",
+      "name": "Notificar resultado (opcional)",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        1150,
+        300
+      ],
+      "parameters": {
+        "functionCode": "const status = $json.status || $json.result || 'desconhecido';\nreturn [{\n  mensagem: `Execu\u00e7\u00e3o do Cypress finalizada com status: ${status}`\n}];"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Gerar dados (Lovable)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar dados (Lovable)": {
+      "main": [
+        [
+          {
+            "node": "Rodar Cypress (Runner)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rodar Cypress (Runner)": {
+      "main": [
+        [
+          {
+            "node": "Notificar resultado (opcional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "versionId": "1",
+  "id": "workflow-datafactory-cypress"
+}
